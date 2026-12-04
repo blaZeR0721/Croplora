@@ -6,9 +6,9 @@ from .views.org_views import OrgViewset
 router = DefaultRouter()
 
 router.register(r"auth", AuthViewSet, basename="auth")
-router.register(r"countries", CountryViewSet, basename="country")
-router.register(r"states", StateViewSet, basename="state")
-router.register(r"organization",OrgViewset,basename="organization")
+router.register(r"countries", CountryViewSet, basename="countries")
+router.register(r"states", StateViewSet, basename="states")
+router.register(r"organizations",OrgViewset,basename="organizations")
 
 urlpatterns = router.urls
 

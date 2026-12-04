@@ -13,7 +13,7 @@ from django.core.validators import validate_email
 from django.utils import timezone
 from rest_framework import serializers
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("croplora")
 
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -63,7 +63,7 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     def validate_email(self, value):
         value = value.lower().strip()
-        if Users.objects.filter(email__iexact=value).exists():
+        if Users.objects.filter(email=value).exists():
             raise serializers.ValidationError("A user with this email already exists.")
         try:
             validate_email(value)
@@ -95,8 +95,6 @@ class RegisterSerializer(serializers.ModelSerializer):
                 password=password,
                 first_name=first_name,
                 last_name=last_name,
-                is_verified=False,
-                organization=None,
                 platform_role=plat_role,
             )
 
@@ -120,8 +118,8 @@ class LoginSerializer(serializers.Serializer):
         user = authenticate(username=email, password=password)
 
         if not user:
-            if Users.objects.filter(email__iexact=email).exists():
-                u = Users.objects.filter(email__iexact=email).first()
+            if Users.objects.filter(email=email).exists():
+                u = Users.objects.filter(email=email).first()
                 if not u.is_active:
                     raise serializers.ValidationError({"error": "Account is disabled."})
                 raise serializers.ValidationError({"password": "Incorrect password."})
@@ -135,6 +133,37 @@ class LoginSerializer(serializers.Serializer):
         attrs["user"] = user
         return attrs
 
+class LoginUserSerializer(serializers.ModelSerializer):
+    organization_name = serializers.CharField(
+        source="organization.name", read_only=True, allow_null=True
+    )
+    organization_code = serializers.CharField(
+        source="organization.org_code", read_only=True, allow_null=True
+    )
+    org_role_code = serializers.CharField(
+        source="org_role.role_code", read_only=True, allow_null=True
+    )
+    org_role_name = serializers.CharField(
+        source="org_role.role_name", read_only=True, allow_null=True
+    )
+    platform_role_code = serializers.CharField(
+        source="platform_role.role_code", read_only=True, allow_null=True
+    )
+
+    class Meta:
+        model = Users
+        fields = [
+            "user_code",
+            "email",
+            "first_name",
+            "last_name",
+            "organization_name",
+            "organization_code",
+            "org_role_code",
+            "org_role_name",
+            "platform_role_code",
+        ]
+        read_only_fields = fields
 
 class VerifyEmailSerializer(serializers.Serializer):
     code = serializers.CharField(required=True, max_length=6)
@@ -182,38 +211,5 @@ class ResendVerificationCodeSerializer(serializers.Serializer):
         return user
 
 
-class UserProfileSerializer(serializers.ModelSerializer):
-    organization_name = serializers.CharField(
-        source="organization.name", read_only=True, allow_null=True
-    )
-    organization_code = serializers.CharField(
-        source="organization.org_code", read_only=True, allow_null=True
-    )
-    org_role_name = serializers.CharField(
-        source="org_role.role_name", read_only=True, allow_null=True
-    )
-    platform_role_code = serializers.CharField(
-        source="platform_role.role_code", read_only=True, allow_null=True
-    )
 
-    class Meta:
-        model = Users
-        fields = [
-            "user_code",
-            "email",
-            "first_name",
-            "last_name",
-            "is_verified",
-            "organization",
-            "organization_name",
-            "organization_code",
-            "org_role",
-            "org_role_name",
-            "platform_role_code",
-            "is_active",
-            "is_staff",
-            "is_superuser",
-            "created_at",
-        ]
-        read_only_fields = fields
             

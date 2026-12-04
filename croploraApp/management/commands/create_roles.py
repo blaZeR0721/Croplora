@@ -1,9 +1,9 @@
 from django.core.management.base import BaseCommand
 
-from croploraApp.models import OrgRole, PlatformRole
+from croploraApp.models import OrgRoles, PlatformRoles
 from croploraApp.views.utils.choicefields import (
-    OrgRoleTypeChoice,
-    PlatRoleTypeChoice,
+    OrgRolesTypeChoice,
+    PlatRolesTypeChoice,
 )
 
 
@@ -19,8 +19,8 @@ class Command(BaseCommand):
         )
 
     def create_platform_roles(self):
-        for choice in PlatRoleTypeChoice:
-            PlatformRole.objects.get_or_create(
+        for choice in PlatRolesTypeChoice:
+            PlatformRoles.objects.get_or_create(
                 role_code=choice.value,
                 defaults={
                     "role_name": choice.label,
@@ -28,8 +28,8 @@ class Command(BaseCommand):
             )
 
     def create_org_roles(self):
-        for choice in OrgRoleTypeChoice:
-            OrgRole.objects.get_or_create(
+        for choice in OrgRolesTypeChoice:
+            OrgRoles.objects.get_or_create(
                 role_code=choice.value,
                 defaults={
                     "role_name": choice.label,

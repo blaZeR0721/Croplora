@@ -149,7 +149,7 @@ class UserManager(BaseUserManager):
     def create_user(self, email, password, **extra_fields):
         if not email:
             raise ValueError("The Email must be set")
-        email = self.normalize_email(email)
+        email = self.normalize_email(email).lower()
         user = self.model(email=email, **extra_fields)
         user.set_password(password)
         user.save()
@@ -165,11 +165,18 @@ class UserManager(BaseUserManager):
         if extra_fields.get("is_superuser") is not True:
             raise ValueError("Superuser must have is_superuser=True.")
         return self.create_user(email, password, **extra_fields)
-
-
+    
+    def get_by_natural_key(self, username):
+        """
+        function called by authenticate function during login process, 
+        overwrited to optimize user object fetch query while login process.
+        """    
+        return self.get(**{self.model.USERNAME_FIELD: username})
+    
 class Users(AbstractUser):
 
     username = None
+    # last_login = None
     user_code = models.CharField(
         max_length=15,
         unique=True,

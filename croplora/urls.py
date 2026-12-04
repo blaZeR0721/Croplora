@@ -22,7 +22,8 @@ from django.urls import include, path
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path('api/',include('croploraApp.urls'))
+    path("api/",include('croploraApp.urls')),
+    path("silk/", include('silk.urls', namespace='silk'))
 ]
 
 if settings.DEBUG:

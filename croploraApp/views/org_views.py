@@ -101,7 +101,7 @@ class OrgViewset(viewsets.ModelViewSet):
             ),
             user_id=request.user.pk,
             organization_id=request.user.organization_id,
-            org_role__role_code=OrgRoleTypeChoice.OWNER,
+            org_role__role_code=OrgRolesTypeChoice.OWNER,
             is_active=True,
             is_deleted=False,
         )

@@ -2,7 +2,7 @@ from typing import Dict, Type
 
 from croploraApp.serializers.auth_serializers import (
     LoginSerializer, RegisterSerializer, ResendVerificationCodeSerializer,
-    UserProfileSerializer, VerifyEmailSerializer)
+    LoginUserSerializer, VerifyEmailSerializer)
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -13,7 +13,6 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from .utils.verification import (generate_and_send_verification_code,
                                  onboarding_pending, verification_pending)
-
 
 class AuthViewSet(viewsets.GenericViewSet):
     permission_classes = [AllowAny]
@@ -36,13 +35,6 @@ class AuthViewSet(viewsets.GenericViewSet):
 
     def get_serializer_class(self):
         return self.action_serializer_map.get(self.action, self.serializer_class)
-
-    def get_serializer_context(self):
-        return {"request": self.request}
-
-    def get_serializer(self, *args, **kwargs):
-        kwargs["context"] = self.get_serializer_context()
-        return self.get_serializer_class()(*args, **kwargs)
 
     @action(detail=False, methods=["POST"], url_path="sign-up")
     def sign_up(self, request, *args, **kwargs):
@@ -75,7 +67,7 @@ class AuthViewSet(viewsets.GenericViewSet):
         refresh = RefreshToken.for_user(user)
         access = refresh.access_token
 
-        profile_serializer = UserProfileSerializer(user)
+        profile_serializer = LoginUserSerializer(user)
 
         return Response(
             {
