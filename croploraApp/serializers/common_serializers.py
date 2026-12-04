@@ -1,4 +1,4 @@
-from croploraApp.models.reference import Address, Country, State
+from croploraApp.models import Address, Countries, States
 from rest_framework import serializers
 
 
@@ -37,11 +37,11 @@ class AddressSerializer(serializers.ModelSerializer):
 
 class CountrySerializer(serializers.ModelSerializer):
     class Meta:
-        model = Country
+        model = Countries
         fields = ["id", "name", "iso2"]
 
 
 class StateSerializer(serializers.ModelSerializer):
     class Meta:
-        model = State
+        model = States
         fields = ["id", "name", "country"]

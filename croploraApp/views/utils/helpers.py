@@ -1,9 +1,7 @@
 import re
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from .choicefields import OrgRoleTypeChoice
-from croploraApp.models.auth import OrgRole
-
+from .choicefields import OrgRolesTypeChoice
 
 def validate_password_strength(password):
     """
@@ -38,25 +36,12 @@ def validate_password_strength(password):
     return password
 
 DEFAULT_ORG_ROLES = [
-    (OrgRoleTypeChoice.OWNER, "Organization Owner", True),
-    (OrgRoleTypeChoice.ADMIN, "Admin", True),
-    (OrgRoleTypeChoice.WORKER, "Worker", True),
+    (OrgRolesTypeChoice.OWNER, "Organization Owner", True),
+    (OrgRolesTypeChoice.ADMIN, "Admin", True),
+    (OrgRolesTypeChoice.WORKER, "Worker", True),
 ]
 
 
-@transaction.atomic
-def create_default_org_roles(organization):
-    roles = {}
-    for role_type, role_name, is_default in DEFAULT_ORG_ROLES:
-        role, _ = OrgRole.objects.get_or_create(
-            organization=organization,
-            role_type=role_type,
-            defaults={
-                "role_name": role_name,
-                "is_default": is_default,
-            },
-        )
-        roles[role_type] = role
-    return roles
+
 
 

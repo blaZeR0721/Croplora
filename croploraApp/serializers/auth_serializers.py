@@ -1,26 +1,26 @@
 import logging
 import re
 
-from croploraApp.models.auth import PlatformRole, User
+from croploraApp.models import PlatformRoles, Users
 from croploraApp.views.utils.helpers import validate_password_strength
 from croploraApp.views.utils.redis_client import redis_client
 from croploraApp.views.utils.verification import (
     check_resend_allowed, generate_and_send_verification_code)
 from django.contrib.auth import authenticate
 from django.core.exceptions import ValidationError
-from croploraApp.views.utils.choicefields import PlatRoleTypeChoice
+from croploraApp.views.utils.choicefields import PlatRolesTypeChoice
 from django.core.validators import validate_email
 from django.utils import timezone
 from rest_framework import serializers
 
-logger = logging.getLogger("croplora")
+logger = logging.getLogger(__name__)
 
 
 class RegisterSerializer(serializers.ModelSerializer):
     confirm_password = serializers.CharField(write_only=True, required=True)
 
     class Meta:
-        model = User
+        model = Users
         fields = [
             "first_name",
             "last_name",
@@ -63,7 +63,7 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     def validate_email(self, value):
         value = value.lower().strip()
-        if User.objects.filter(email__iexact=value).exists():
+        if Users.objects.filter(email__iexact=value).exists():
             raise serializers.ValidationError("A user with this email already exists.")
         try:
             validate_email(value)
@@ -86,11 +86,11 @@ class RegisterSerializer(serializers.ModelSerializer):
         last_name = validated_data.pop("last_name")
 
         try:
-            plat_role = PlatformRole.objects.get(role_code=PlatRoleTypeChoice.NORMAL_USER)
-        except PlatformRole.DoesNotExist:
+            plat_role = PlatformRoles.objects.get(role_code=PlatRolesTypeChoice.NORMAL_USER)
+        except PlatformRoles.DoesNotExist:
             raise ValidationError("Issue in getting roles")
         try:
-            user = User.objects.create_user(
+            user = Users.objects.create_user(
                 email=email,
                 password=password,
                 first_name=first_name,
@@ -120,8 +120,8 @@ class LoginSerializer(serializers.Serializer):
         user = authenticate(username=email, password=password)
 
         if not user:
-            if User.objects.filter(email__iexact=email).exists():
-                u = User.objects.filter(email__iexact=email).first()
+            if Users.objects.filter(email__iexact=email).exists():
+                u = Users.objects.filter(email__iexact=email).first()
                 if not u.is_active:
                     raise serializers.ValidationError({"error": "Account is disabled."})
                 raise serializers.ValidationError({"password": "Incorrect password."})
@@ -160,8 +160,7 @@ class VerifyEmailSerializer(serializers.Serializer):
     def save(self, **kwargs):
         user = self.context["request"].user
         user.is_verified = True
-        user.email_verified_at = timezone.now()
-        user.save(update_fields=["is_verified", "email_verified_at"])
+        user.save(update_fields=["is_verified"])
         redis_client.delete(f"verify:{user.id}")
         return user
 
@@ -198,34 +197,13 @@ class UserProfileSerializer(serializers.ModelSerializer):
     )
 
     class Meta:
-        model = User
+        model = Users
         fields = [
             "user_code",
             "email",
             "first_name",
             "last_name",
             "is_verified",
-            "email_verified_at",
-            "organization",
-            "organization_name",
-            "organization_code",
-            "org_role",
-            "org_role_name",
-            "platform_role_code",
-            "timezone",
-            "language_code",
-            "is_active",
-            "is_staff",
-            "is_superuser",
-            "created_at",
-            "date_joined",
-            "last_login",
-        ]
-        read_only_fields = [
-            "user_code",
-            "email",
-            "is_verified",
-            "email_verified_at",
             "organization",
             "organization_name",
             "organization_code",
@@ -236,6 +214,6 @@ class UserProfileSerializer(serializers.ModelSerializer):
             "is_staff",
             "is_superuser",
             "created_at",
-            "date_joined",
-            "last_login",
         ]
+        read_only_fields = fields
+            

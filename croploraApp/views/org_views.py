@@ -1,5 +1,4 @@
 from rest_framework import status, viewsets
-from croploraApp.models.organization import Organization
 from croploraApp.serializers.org_serializers import OrgCreateUpdateSerializer 
 from rest_framework.parsers import JSONParser, MultiPartParser, FormParser
 from rest_framework.permissions import IsAuthenticated
@@ -8,15 +7,14 @@ from rest_framework.response import Response
 from typing import Dict, Type
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404
-from croploraApp.models.reference import Address
-from croploraApp.models.organization import OrgUser
+from croploraApp.models import Address, Organizations, OrgUsers
 from croploraApp.views.utils.choicefields import AddressSourceChoice
-from croploraApp.views.utils.choicefields import OrgRoleTypeChoice
+from croploraApp.views.utils.choicefields import OrgRolesTypeChoice
 from croploraApp.serializers.org_serializers import OwnerDetailsSerializer
 from rest_framework.decorators import action
 
 class OrgViewset(viewsets.ModelViewSet):
-    queryset = Organization.objects.filter(is_deleted=False)
+    queryset = Organizations.objects.filter(is_deleted=False)
     serializer_class = OrgCreateUpdateSerializer
     renderer_classes=[JSONRenderer]
     parser_classes=[JSONParser,MultiPartParser,FormParser]
@@ -32,7 +30,7 @@ class OrgViewset(viewsets.ModelViewSet):
         return self.action_serializer_map.get(self.action,self.serializer_class)
 
     def get_queryset(self):
-        queryset = Organization.objects.filter(is_deleted=False)
+        queryset = Organizations.objects.filter(is_deleted=False)
         if self.action in {"list", "retrieve", "update"}:
             company_addresses = Address.objects.filter(
                 address_source=AddressSourceChoice.COMPANY,
@@ -95,7 +93,7 @@ class OrgViewset(viewsets.ModelViewSet):
     @action(detail=False, methods=["PUT"], url_path="owner-details")
     def owner_details(self, request, *args, **kwargs):
         owner = get_object_or_404(
-            OrgUser.objects.select_related(
+            OrgUsers.objects.select_related(
                 "address__country",
                 "address__state",
                 "organization",

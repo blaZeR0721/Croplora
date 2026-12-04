@@ -140,7 +140,7 @@ USE_TZ = True
 STATIC_URL = "static/"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "croploraApp" / "media"
-AUTH_USER_MODEL = "croploraApp.User"
+AUTH_USER_MODEL = "croploraApp.Users"
 
 LOGGING = {
     "version": 1,

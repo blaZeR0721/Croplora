@@ -1,9 +1,7 @@
 import phonenumbers
-from croploraApp.models.auth import OrgRole
-from croploraApp.models.organization import Organization, OrgUser
-from croploraApp.models.reference import Address
+from croploraApp.models import Address, Organizations, OrgRoles, OrgUsers
 from croploraApp.views.utils.choicefields import (AddressSourceChoice,
-                                                  OrgRoleTypeChoice)
+                                                  OrgRolesTypeChoice)
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
@@ -20,7 +18,7 @@ class OwnerDetailsSerializer(serializers.ModelSerializer):
     )
 
     class Meta:
-        model = OrgUser
+        model = OrgUsers
         fields = ("phone_number", "address", "profile_image", "date_of_birth")
         extra_kwargs = {
             "phone_number": {
@@ -163,7 +161,7 @@ class OrgCreateUpdateSerializer(serializers.ModelSerializer):
     address = AddressSerializer(write_only=True)
 
     class Meta:
-        model = Organization
+        model = Organizations
         fields = (
             "id",
             "name",
