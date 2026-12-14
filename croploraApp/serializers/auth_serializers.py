@@ -2,13 +2,13 @@ import logging
 import re
 
 from croploraApp.models import PlatformRoles, Users
-from croploraApp.views.utils.helpers import validate_password_strength
-from croploraApp.views.utils.redis_client import redis_client
-from croploraApp.views.utils.verification import (
+from croploraApp.utils.helpers import validate_password_strength
+from croploraApp.utils.redis_client import redis_client
+from croploraApp.utils.verification import (
     check_resend_allowed, generate_and_send_verification_code)
 from django.contrib.auth import authenticate
 from django.core.exceptions import ValidationError
-from croploraApp.views.utils.choicefields import PlatRolesTypeChoice
+from croploraApp.utils.choicefields import PlatRolesTypeChoice
 from django.core.validators import validate_email
 from django.utils import timezone
 from rest_framework import serializers

@@ -1,12 +1,15 @@
+import logging
+
 import phonenumbers
 from croploraApp.models import Address, Organizations, OrgRoles, OrgUsers
-from croploraApp.views.utils.choicefields import (AddressSourceChoice,
-                                                  OrgRolesTypeChoice)
+from croploraApp.serializers.common_serializers import AddressSerializer
+from croploraApp.utils.choicefields import (AddressSourceChoice,
+                                            OrgRolesTypeChoice)
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
 
-from .common_serializers import AddressSerializer
+logger = logging.getLogger("croplora")
 
 
 class OwnerDetailsSerializer(serializers.ModelSerializer):
@@ -34,9 +37,7 @@ class OwnerDetailsSerializer(serializers.ModelSerializer):
 
     def validate_date_of_birth(self, value):
         if value is not None and value > timezone.localdate():
-            raise serializers.ValidationError(
-                "Date of birth cannot be in the future."
-            )
+            raise serializers.ValidationError("Date of birth cannot be in the future.")
         return value
 
     def validate(self, attrs):
@@ -45,7 +46,9 @@ class OwnerDetailsSerializer(serializers.ModelSerializer):
 
         if address_data is None and existing_address is None:
             raise serializers.ValidationError(
-                {"address": "Address is required until owner address details are saved."}
+                {
+                    "address": "Address is required until owner address details are saved."
+                }
             )
 
         if address_data is not None:
@@ -56,9 +59,7 @@ class OwnerDetailsSerializer(serializers.ModelSerializer):
                     if field not in address_data
                 }
                 if missing_fields:
-                    raise serializers.ValidationError(
-                        {"address": missing_fields}
-                    )
+                    raise serializers.ValidationError({"address": missing_fields})
 
             country = address_data.get(
                 "country",
@@ -157,55 +158,23 @@ class OwnerDetailsSerializer(serializers.ModelSerializer):
 
 
 class OrgCreateUpdateSerializer(serializers.ModelSerializer):
-
     address = AddressSerializer(write_only=True)
 
     class Meta:
         model = Organizations
-        fields = (
-            "id",
+        fields = [
             "name",
             "address",
             "org_phone_number",
+            "org_mobile_number",
             "website_url",
             "social_media_links",
-            "logo",
-        )
-        read_only_fields = ("id",)
-
-        extra_kwargs = {
-            "name": {
-                "required": True,
-                "allow_blank": False,
-                "trim_whitespace": True,
-            },
-            "address": {
-                "required": True,
-            },
-            "org_phone_number": {
-                "required": False,
-                "allow_null": True,
-                "allow_blank": True,
-            },
-            "website_url": {
-                "required": False,
-                "allow_null": True,
-                "allow_blank": True,
-            },
-            "social_media_links": {
-                "required": False,
-            },
-            "logo": {
-                "required": False,
-                "allow_null": True,
-            },
-        }
+        ]
 
     def validate_name(self, value):
         value = value.strip()
 
-        queryset = Organization.objects.filter(name__iexact=value)
-
+        queryset = Organizations.objects.filter(name__iexact=value)
         if self.instance is not None:
             queryset = queryset.exclude(pk=self.instance.pk)
 
@@ -213,200 +182,55 @@ class OrgCreateUpdateSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 "An organization with this name already exists."
             )
-
         return value
 
-    def to_representation(self, instance):
-        data = super().to_representation(instance)
-        addr = self._get_company_address(instance)
-        data["address"] = AddressSerializer(addr).data if addr else None
-        return data
+    @staticmethod
+    def _get_company_address(org):
+        address = getattr(org, "company_address", None)
+        if address is not None:
+            return address
 
-    def _get_company_address(self, instance):
-        prefetched_addresses = getattr(instance, "company_addresses", None)
-        if prefetched_addresses is not None:
-            return prefetched_addresses[0] if prefetched_addresses else None
+        prefetched = getattr(org, "company_addresses", None)
+        if prefetched is not None:
+            return prefetched[0] if prefetched else None
 
         return (
-            instance.addresses.filter(address_source=AddressSourceChoice.COMPANY)
-            .select_related("country")
+            org.addresses.filter(address_source=AddressSourceChoice.COMPANY)
+            .order_by("id")
             .first()
         )
+    
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        address = self._get_company_address(instance)
+        data["address"] = AddressSerializer(address).data if address else None
+        return data
 
-    def validate(self, attrs):
-        address_data = attrs.get("address")
-        if address_data is not None:
-            existing_address = (
-                self._get_company_address(self.instance)
-                if self.instance is not None
-                else None
-            )
-            country = address_data.get(
-                "country",
-                existing_address.country if existing_address else None,
-            )
-            state = address_data.get(
-                "state",
-                existing_address.state if existing_address else None,
-            )
-
-            if country is None:
-                raise serializers.ValidationError(
-                    {"address": {"country": "Country is required."}}
-                )
-            if state is None:
-                raise serializers.ValidationError(
-                    {"address": {"state": "State is required."}}
-                )
-            if state.country_id != country.id:
-                raise serializers.ValidationError(
-                    {
-                        "address": {
-                            "state": "The selected state does not belong to the selected country."
-                        }
-                    }
-                )
-
-            if existing_address is not None:
-                address_data.setdefault("country", existing_address.country)
-                address_data.setdefault("state", existing_address.state)
-
-        phone_number = attrs.get(
-            "org_phone_number",
-            self.instance.org_phone_number if self.instance else None,
-        )
-
-        if not phone_number:
-            return attrs
-
-        if address_data and "country" in address_data:
-            country = address_data["country"]
-        elif self.instance:
-            address = self._get_company_address(self.instance)
-            country = address.country if address else None
-        else:
-            country = None
-
-        if not country:
-            raise serializers.ValidationError(
-                {
-                    "address": {
-                        "country": (
-                            "Country is required to validate "
-                            "the organization phone number."
-                        )
-                    }
-                }
-            )
-
-        try:
-            parsed_number = phonenumbers.parse(
-                phone_number,
-                country.iso2,
-            )
-
-        except phonenumbers.NumberParseException:
-            raise serializers.ValidationError(
-                {"org_phone_number": ("Enter a valid phone number.")}
-            )
-
-        if not phonenumbers.is_valid_number(parsed_number):
-            raise serializers.ValidationError(
-                {"org_phone_number": ("Enter a valid phone number.")}
-            )
-
-        attrs["org_phone_number"] = phonenumbers.format_number(
-            parsed_number,
-            phonenumbers.PhoneNumberFormat.E164,
-        )
-
-        return attrs
-
-    @transaction.atomic
     def create(self, validated_data):
         address_data = validated_data.pop("address")
-
         user = self.context["request"].user
 
-        organization = Organization.objects.create(
-            created_by=user,
-            **validated_data,
-        )
+        with transaction.atomic():
+            organization = Organizations.objects.create(**validated_data)
 
-        address = Address.objects.create(
-            organization=organization,
-            address_source=AddressSourceChoice.COMPANY,
-            **address_data,
-        )
-        organization.company_addresses = [address]
-
-        owner_role = OrgRole.objects.get(
-            role_code=OrgRoleTypeChoice.OWNER,
-        )
-
-        OrgUser.objects.create(
-            organization=organization,
-            user=user,
-            org_role=owner_role,
-            first_name=user.first_name,
-            last_name=user.last_name,
-        )
-
-        user.organization = organization
-        user.org_role = owner_role
-
-        user.save(
-            update_fields=(
-                "organization",
-                "org_role",
+            address = Address.objects.create(
+                organization=organization,
+                address_source=AddressSourceChoice.COMPANY,
+                **address_data,
             )
-        )
+
+            owner_role = OrgRoles.objects.get(role_code=OrgRolesTypeChoice.OWNER)
+
+            OrgUsers.objects.create(
+                organization=organization,
+                user=user,
+                org_role=owner_role,
+                name=user.get_full_name(),
+            )
+
+            organization.company_address = address
+            user.organization = organization
+            user.org_role = owner_role
+            user.save(update_fields=("organization", "org_role"))
 
         return organization
-
-    @transaction.atomic
-    def update(self, instance, validated_data):
-        address_data = validated_data.pop(
-            "address",
-            None,
-        )
-        old_logo_name = (
-            instance.logo.name
-            if "logo" in validated_data and instance.logo
-            else None
-        )
-        logo_storage = instance.logo.storage
-
-        for field, value in validated_data.items():
-            setattr(
-                instance,
-                field,
-                value,
-            )
-
-        instance.save()
-
-        if old_logo_name and old_logo_name != instance.logo.name:
-            transaction.on_commit(
-                lambda: logo_storage.delete(old_logo_name)
-            )
-
-        if address_data is not None:
-            address = self._get_company_address(instance)
-            if address is None:
-                address = Address(
-                    organization=instance,
-                    address_source=AddressSourceChoice.COMPANY,
-                )
-
-            for field, value in address_data.items():
-                setattr(
-                    address,
-                    field,
-                    value,
-                )
-
-            address.save()
-            instance.company_addresses = [address]
-
-        return instance

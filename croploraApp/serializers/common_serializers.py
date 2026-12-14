@@ -11,26 +11,33 @@ class AddressSerializer(serializers.ModelSerializer):
             "country",
             "state",
             "postal_code",
-            "landmark",
+            "landmark"
         ]
         extra_kwargs = {
-            "address_line_1": {
-                "required": True,
-                "allow_blank": False,
-                "trim_whitespace": True,
-            },
+            "address_line_1": {"required": True},
             "country": {"required": True},
             "state": {"required": True},
         }
 
     def validate(self, attrs):
-        country = attrs.get("country", self.instance.country if self.instance else None)
-        state = attrs.get("state", self.instance.state if self.instance else None)
+        country_changed = "country" in attrs
+        state_changed = "state" in attrs
 
-        if country and state and state.country_id != country.id:
-            raise serializers.ValidationError(
-                {"state": "The selected state does not belong to the selected country."}
+        if country_changed or state_changed:
+            country = attrs.get(
+                "country",
+                self.instance.country if self.instance else None
             )
+
+            state = attrs.get(
+                "state",
+                self.instance.state if self.instance else None
+            )
+
+            if country and state and state.country_id != country.id:
+                raise serializers.ValidationError({
+                    "state": "The selected state does not belong to the selected country."
+                })
 
         return attrs
 
