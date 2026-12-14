@@ -10,11 +10,17 @@ class CountryViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
 class StateViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     serializer_class = StateSerializer
+    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        queryset = States.objects.select_related("country").order_by("name")
+        queryset = States.objects.only(
+            "id",
+            "name",
+            "country"
+        ).order_by("name")
 
         country_id = self.request.query_params.get("country")
+
         if country_id:
             queryset = queryset.filter(country_id=country_id)
 

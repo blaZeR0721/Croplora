@@ -2,16 +2,18 @@ from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.core.validators import RegexValidator
 from django.db import models
 
-from croploraApp.views.utils.choicefields import (
+from croploraApp.utils.choicefields import (
     AddressSourceChoice,
     OrgRolesTypeChoice,
     PlatRolesTypeChoice
 )
-from croploraApp.views.utils.tokenGen import (
+from croploraApp.utils.token_gen import (
     generateRandomCode,
     generateRandomNumericCode,
 )
 
+def org_user_profile_image_upload_location(instance, filename):
+    return f"organizations/{instance.organization.org_code}/users/{instance.org_user_code}/profile/{filename}"
 
 class BaseModel(models.Model):
     is_active = models.BooleanField(default=True)
@@ -21,11 +23,6 @@ class BaseModel(models.Model):
 
     class Meta:
         abstract = True
-
-
-def org_user_profile_image_upload_location(instance, filename):
-    return f"organizations/{instance.organization.org_code}/users/{instance.org_user_code}/profile/{filename}"
-
 
 class Countries(models.Model):
     id = models.BigAutoField(primary_key=True)
@@ -94,7 +91,6 @@ class Address(BaseModel):
     address_line_2 = models.CharField(max_length=255, blank=True, null=True)
     postal_code = models.CharField(max_length=20, blank=True, null=True)
     landmark = models.CharField(max_length=200, blank=True, null=True)
-    is_default = models.BooleanField(default=False)
 
     class Meta:
         db_table = "addresses"
@@ -166,12 +162,12 @@ class UserManager(BaseUserManager):
             raise ValueError("Superuser must have is_superuser=True.")
         return self.create_user(email, password, **extra_fields)
     
-    def get_by_natural_key(self, username):
-        """
-        function called by authenticate function during login process, 
-        overwrited to optimize user object fetch query while login process.
-        """    
-        return self.get(**{self.model.USERNAME_FIELD: username})
+    # def get_by_natural_key(self, username):
+    #     """
+    #     function called by authenticate function during login process, 
+    #     overwrited to optimize user object fetch query while login process.
+    #     """    
+    #     return self.get(**{self.model.USERNAME_FIELD: username})
     
 class Users(AbstractUser):
 
@@ -288,6 +284,7 @@ class Organizations(BaseModel):
 class OrgUsers(BaseModel):
     id = models.BigAutoField(primary_key=True)
     org_user_code = models.CharField(max_length=25)
+    name = models.CharField(max_length=25)
     organization = models.ForeignKey(
         Organizations,
         on_delete=models.CASCADE,

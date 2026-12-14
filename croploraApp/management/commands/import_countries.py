@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from croploraApp.models import Country
+from croploraApp.models import Countries
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
@@ -38,14 +38,14 @@ class Command(BaseCommand):
                     continue
 
                 countries.append(
-                    Country(
+                    Countries(
                         iso2=columns[0],
                         iso3=columns[1],
                         name=columns[4],
                     )
                 )
 
-        Country.objects.bulk_create(
+        Countries.objects.bulk_create(
             countries,
             batch_size=500,
             ignore_conflicts=True,

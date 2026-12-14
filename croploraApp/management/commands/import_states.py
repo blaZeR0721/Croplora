@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from croploraApp.models import Country, State
+from croploraApp.models import Countries, States
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
@@ -25,7 +25,7 @@ class Command(BaseCommand):
             self.stderr.write(self.style.ERROR("File not found."))
             return
 
-        countries = {country.iso2: country for country in Country.objects.all()}
+        countries = {country.iso2: country for country in Countries.objects.all()}
 
         states = []
 
@@ -52,14 +52,14 @@ class Command(BaseCommand):
                     continue
 
                 states.append(
-                    State(
+                    States(
                         country=country,
                         code=state_code,
                         name=state_name,
                     )
                 )
 
-        State.objects.bulk_create(
+        States.objects.bulk_create(
             states,
             batch_size=500,
             ignore_conflicts=True,

@@ -1,7 +1,7 @@
 import re
 from django.core.exceptions import ValidationError
-from django.db import transaction
-from .choicefields import OrgRolesTypeChoice
+# from django.db import transaction
+# from .choicefields import OrgRolesTypeChoice
 
 def validate_password_strength(password):
     """
@@ -35,11 +35,11 @@ def validate_password_strength(password):
 
     return password
 
-DEFAULT_ORG_ROLES = [
-    (OrgRolesTypeChoice.OWNER, "Organization Owner", True),
-    (OrgRolesTypeChoice.ADMIN, "Admin", True),
-    (OrgRolesTypeChoice.WORKER, "Worker", True),
-]
+# DEFAULT_ORG_ROLES = [
+#     (OrgRolesTypeChoice.OWNER, "Organization Owner", True),
+#     (OrgRolesTypeChoice.ADMIN, "Admin", True),
+#     (OrgRolesTypeChoice.WORKER, "Worker", True),
+# ]
 
 
 

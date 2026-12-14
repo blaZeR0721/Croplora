@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand
 
 from croploraApp.models import OrgRoles, PlatformRoles
-from croploraApp.views.utils.choicefields import (
+from croploraApp.utils.choicefields import (
     OrgRolesTypeChoice,
     PlatRolesTypeChoice,
 )

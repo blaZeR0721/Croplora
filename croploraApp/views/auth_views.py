@@ -11,7 +11,7 @@ from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .utils.verification import (generate_and_send_verification_code,
+from croploraApp.utils.verification import (generate_and_send_verification_code,
                                  onboarding_pending, verification_pending)
 
 class AuthViewSet(viewsets.GenericViewSet):
@@ -25,7 +25,7 @@ class AuthViewSet(viewsets.GenericViewSet):
         "sign_up": RegisterSerializer,
         "verify_email": VerifyEmailSerializer,
         "resend_verification": ResendVerificationCodeSerializer,
-        "sign-in": LoginSerializer,
+        "sign_in": LoginSerializer,
     }
 
     def get_permissions(self):
@@ -67,13 +67,13 @@ class AuthViewSet(viewsets.GenericViewSet):
         refresh = RefreshToken.for_user(user)
         access = refresh.access_token
 
-        profile_serializer = LoginUserSerializer(user)
+        user_data = LoginUserSerializer(user)
 
         return Response(
             {
-                "token": str(access),
+                "access": str(access),
                 "refresh": str(refresh),
-                "user": profile_serializer.data,
+                "user": user_data.data,
                 "verification_pending": verification_pending(user),
                 "onboarding_pending": onboarding_pending(user),
             },

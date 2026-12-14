@@ -8,8 +8,8 @@ from typing import Dict, Type
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404
 from croploraApp.models import Address, Organizations, OrgUsers
-from croploraApp.views.utils.choicefields import AddressSourceChoice
-from croploraApp.views.utils.choicefields import OrgRolesTypeChoice
+from croploraApp.utils.choicefields import AddressSourceChoice
+from croploraApp.utils.choicefields import OrgRolesTypeChoice
 from croploraApp.serializers.org_serializers import OwnerDetailsSerializer
 from rest_framework.decorators import action
 
@@ -22,55 +22,17 @@ class OrgViewset(viewsets.ModelViewSet):
 
     action_serializer_map: Dict[str, Type] = {
         "create": OrgCreateUpdateSerializer,
-        "update": OrgCreateUpdateSerializer,
         "owner_details": OwnerDetailsSerializer,
     }
 
     def get_serializer_class(self):
         return self.action_serializer_map.get(self.action,self.serializer_class)
 
-    def get_queryset(self):
-        queryset = Organizations.objects.filter(is_deleted=False)
-        if self.action in {"list", "retrieve", "update"}:
-            company_addresses = Address.objects.filter(
-                address_source=AddressSourceChoice.COMPANY,
-            )
-            if self.action == "update":
-                company_addresses = company_addresses.select_related("country")
-            if self.action == "list":
-                company_addresses = company_addresses.only(
-                    "id",
-                    "organization_id",
-                    "address_line_1",
-                    "address_line_2",
-                    "country_id",
-                    "state_id",
-                    "postal_code",
-                    "landmark",
-                )
-                queryset = queryset.only(
-                    "id",
-                    "name",
-                    "org_phone_number",
-                    "website_url",
-                    "social_media_links",
-                    "logo",
-                )
-            queryset = queryset.prefetch_related(
-                Prefetch(
-                    "addresses",
-                    queryset=company_addresses,
-                    to_attr="company_addresses",
-                )
-            )
-        return queryset
-
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
-        headers = self.get_success_headers(serializer.data)
-        return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def update(self, request, *args, **kwargs):
         instance = self.get_object()
@@ -80,7 +42,7 @@ class OrgViewset(viewsets.ModelViewSet):
             partial=True,
         )
         serializer.is_valid(raise_exception=True)
-        self.perform_update(serializer)
+        serializer.save()
         return Response(serializer.data)
 
     def destroy(self, request, *args, **kwargs):
