@@ -5,15 +5,17 @@ from django.db import models
 from croploraApp.utils.choicefields import (
     AddressSourceChoice,
     OrgRolesTypeChoice,
-    PlatRolesTypeChoice
+    PlatRolesTypeChoice,
 )
 from croploraApp.utils.token_gen import (
     generateRandomCode,
     generateRandomNumericCode,
 )
 
+
 def org_user_profile_image_upload_location(instance, filename):
     return f"organizations/{instance.organization.org_code}/users/{instance.org_user_code}/profile/{filename}"
+
 
 class BaseModel(models.Model):
     is_active = models.BooleanField(default=True)
@@ -23,6 +25,7 @@ class BaseModel(models.Model):
 
     class Meta:
         abstract = True
+
 
 class Countries(models.Model):
     id = models.BigAutoField(primary_key=True)
@@ -97,6 +100,17 @@ class Address(BaseModel):
         verbose_name = "Address"
         verbose_name_plural = "Addresses"
         ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization"],
+                condition=models.Q(
+                    address_source=AddressSourceChoice.COMPANY,
+                    is_deleted=False,
+                    is_active=True,
+                ),
+                name="unique_active_company_address_per_org",
+            )
+        ]
 
     def __str__(self):
         state = self.state.name if self.state else ""
@@ -161,14 +175,15 @@ class UserManager(BaseUserManager):
         if extra_fields.get("is_superuser") is not True:
             raise ValueError("Superuser must have is_superuser=True.")
         return self.create_user(email, password, **extra_fields)
-    
+
     # def get_by_natural_key(self, username):
     #     """
-    #     function called by authenticate function during login process, 
+    #     function called by authenticate function during login process,
     #     overwrited to optimize user object fetch query while login process.
-    #     """    
+    #     """
     #     return self.get(**{self.model.USERNAME_FIELD: username})
-    
+
+
 class Users(AbstractUser):
 
     username = None
@@ -206,7 +221,7 @@ class Users(AbstractUser):
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    
+
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []
     objects = UserManager()
@@ -234,36 +249,37 @@ class Users(AbstractUser):
             return self.org_role.role_code == OrgRolesTypeChoice.OWNER
         return False
 
+
 class Organizations(BaseModel):
     id = models.BigAutoField(primary_key=True)
     org_code = models.CharField(max_length=20)
     name = models.CharField(max_length=200)
     org_phone_number = models.CharField(
-            max_length=25,
-            blank=True,
-            null=True,
-            validators=[
-                RegexValidator(
-                    r"^[0-9+\-(). ]+$",
-                    "Only numeric characters and phone symbols are allowed.",
-                )
-            ],
-        )
+        max_length=25,
+        blank=True,
+        null=True,
+        validators=[
+            RegexValidator(
+                r"^[0-9+\-(). ]+$",
+                "Only numeric characters and phone symbols are allowed.",
+            )
+        ],
+    )
     org_mobile_number = models.CharField(
-            max_length=25,
-            blank=True,
-            null=True,
-            validators=[
-                RegexValidator(
-                    r"^[0-9+\-(). ]+$",
-                    "Only numeric characters and phone symbols are allowed.",
-                )
-            ],
-        )
+        max_length=25,
+        blank=True,
+        null=True,
+        validators=[
+            RegexValidator(
+                r"^[0-9+\-(). ]+$",
+                "Only numeric characters and phone symbols are allowed.",
+            )
+        ],
+    )
     website_url = models.URLField(max_length=600, blank=True, null=True)
     year_established = models.IntegerField(blank=True, null=True)
     social_media_links = models.JSONField(default=list, blank=True)
-  
+
     class Meta:
         db_table = "organizations"
         verbose_name = "Organization"
@@ -433,6 +449,3 @@ class OrgUsers(BaseModel):
 #             self.status == InvitationStatusChoice.PENDING
 #             and timezone.now() < self.expires_at
 #         )
-
-
-

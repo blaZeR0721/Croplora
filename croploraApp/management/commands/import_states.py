@@ -1,8 +1,9 @@
 from pathlib import Path
 
-from croploraApp.models import Countries, States
 from django.core.management.base import BaseCommand
 from django.db import transaction
+
+from croploraApp.models import Countries, States
 
 
 class Command(BaseCommand):

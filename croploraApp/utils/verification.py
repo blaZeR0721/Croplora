@@ -1,9 +1,10 @@
 import logging
 import random
 
-from croploraApp.utils.redis_client import redis_client
 from django.conf import settings
 from django.core.mail import send_mail
+
+from croploraApp.utils.redis_client import redis_client
 
 logger = logging.getLogger("croplora")
 

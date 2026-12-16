@@ -1,8 +1,5 @@
 from typing import Dict, Type
 
-from croploraApp.serializers.auth_serializers import (
-    LoginSerializer, RegisterSerializer, ResendVerificationCodeSerializer,
-    LoginUserSerializer, VerifyEmailSerializer)
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -11,8 +8,19 @@ from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from croploraApp.utils.verification import (generate_and_send_verification_code,
-                                 onboarding_pending, verification_pending)
+from croploraApp.serializers.auth_serializers import (
+    LoginSerializer,
+    LoginUserSerializer,
+    RegisterSerializer,
+    ResendVerificationCodeSerializer,
+    VerifyEmailSerializer,
+)
+from croploraApp.utils.verification import (
+    generate_and_send_verification_code,
+    onboarding_pending,
+    verification_pending,
+)
+
 
 class AuthViewSet(viewsets.GenericViewSet):
     permission_classes = [AllowAny]

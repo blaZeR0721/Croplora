@@ -14,9 +14,7 @@ class Command(BaseCommand):
         self.create_platform_roles()
         self.create_org_roles()
 
-        self.stdout.write(
-            self.style.SUCCESS("Default roles created successfully.")
-        )
+        self.stdout.write(self.style.SUCCESS("Default roles created successfully."))
 
     def create_platform_roles(self):
         for choice in PlatRolesTypeChoice:

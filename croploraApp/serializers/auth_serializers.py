@@ -1,17 +1,20 @@
 import logging
 import re
 
-from croploraApp.models import PlatformRoles, Users
-from croploraApp.utils.helpers import validate_password_strength
-from croploraApp.utils.redis_client import redis_client
-from croploraApp.utils.verification import (
-    check_resend_allowed, generate_and_send_verification_code)
 from django.contrib.auth import authenticate
 from django.core.exceptions import ValidationError
-from croploraApp.utils.choicefields import PlatRolesTypeChoice
 from django.core.validators import validate_email
 from django.utils import timezone
 from rest_framework import serializers
+
+from croploraApp.models import PlatformRoles, Users
+from croploraApp.utils.choicefields import PlatRolesTypeChoice
+from croploraApp.utils.helpers import validate_password_strength
+from croploraApp.utils.redis_client import redis_client
+from croploraApp.utils.verification import (
+    check_resend_allowed,
+    generate_and_send_verification_code,
+)
 
 logger = logging.getLogger("croplora")
 
@@ -86,7 +89,9 @@ class RegisterSerializer(serializers.ModelSerializer):
         last_name = validated_data.pop("last_name")
 
         try:
-            plat_role = PlatformRoles.objects.get(role_code=PlatRolesTypeChoice.NORMAL_USER)
+            plat_role = PlatformRoles.objects.get(
+                role_code=PlatRolesTypeChoice.NORMAL_USER
+            )
         except PlatformRoles.DoesNotExist:
             raise ValidationError("Issue in getting roles")
         try:
@@ -133,6 +138,7 @@ class LoginSerializer(serializers.Serializer):
         attrs["user"] = user
         return attrs
 
+
 class LoginUserSerializer(serializers.ModelSerializer):
     organization_name = serializers.CharField(
         source="organization.name", read_only=True, allow_null=True
@@ -164,6 +170,7 @@ class LoginUserSerializer(serializers.ModelSerializer):
             "platform_role_code",
         ]
         read_only_fields = fields
+
 
 class VerifyEmailSerializer(serializers.Serializer):
     code = serializers.CharField(required=True, max_length=6)
@@ -209,7 +216,3 @@ class ResendVerificationCodeSerializer(serializers.Serializer):
         user = self.context["request"].user
         generate_and_send_verification_code(user)
         return user
-
-
-
-            
