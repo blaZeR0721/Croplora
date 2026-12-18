@@ -36,9 +36,6 @@ class AddressCreateUpdateSerializer(serializers.ModelSerializer):
 class AddressRetrieveSerializer(serializers.ModelSerializer):
     country = CountrySerializer(read_only=True)
     state = StateSerializer(read_only=True)
-    address_line_2 = serializers.SerializerMethodField()
-    postal_code = serializers.SerializerMethodField()
-    landmark = serializers.SerializerMethodField()
 
     class Meta:
         model = Address
@@ -52,11 +49,4 @@ class AddressRetrieveSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
-    def get_address_line_2(self, obj):
-        return obj.address_line_2 or None
 
-    def get_postal_code(self, obj):
-        return obj.postal_code or None
-
-    def get_landmark(self, obj):
-        return obj.landmark or None

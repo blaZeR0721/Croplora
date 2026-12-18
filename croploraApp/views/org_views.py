@@ -107,22 +107,22 @@ class OrgViewset(viewsets.ModelViewSet):
         serializer.save()
         return Response(serializer.data)
 
-    # @action(detail=False, methods=["PUT"], url_path="owner-details")
-    # def owner_details(self, request, *args, **kwargs):
-    #     owner = get_object_or_404(
-    #         OrgUsers.objects.select_related(
-    #             "address__country",
-    #             "address__state",
-    #             "organization",
-    #             "org_role",
-    #         ),
-    #         user_id=request.user.pk,
-    #         organization_id=request.user.organization_id,
-    #         org_role__role_code=OrgRolesTypeChoice.OWNER,
-    #         is_active=True,
-    #         is_deleted=False,
-    #     )
-    #     serializer = self.get_serializer(owner, data=request.data, partial=True)
-    #     serializer.is_valid(raise_exception=True)
-    #     serializer.save()
-    #     return Response(serializer.data, status=status.HTTP_200_OK)
+    @action(detail=False, methods=["PUT"], url_path="owner-details")
+    def owner_details(self, request, *args, **kwargs):
+        owner = get_object_or_404(
+            OrgUsers.objects.select_related(
+                "address__country",
+                "address__state",
+                "organization",
+                "org_role",
+            ),
+            user_id=request.user.pk,
+            organization_id=request.user.organization_id,
+            org_role__role_code=OrgRolesTypeChoice.OWNER,
+            is_active=True,
+            is_deleted=False,
+        )
+        serializer = self.get_serializer(owner, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
