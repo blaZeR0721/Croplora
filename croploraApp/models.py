@@ -5,7 +5,6 @@ from django.db import models
 from croploraApp.utils.choicefields import (
     AddressSourceChoice,
     OrgRolesTypeChoice,
-    PlatRolesTypeChoice,
 )
 from croploraApp.utils.token_gen import (
     generateRandomCode,
@@ -78,7 +77,6 @@ class Address(BaseModel):
         max_length=50,
         choices=AddressSourceChoice.choices,
         default=AddressSourceChoice.COMPANY,
-        help_text="Type: COMPANY, ORG_USER, FARM, OWNER etc.",
     )
     country = models.ForeignKey(
         Countries,
@@ -116,26 +114,6 @@ class Address(BaseModel):
         state = self.state.name if self.state else ""
         country = self.country.name if self.country else ""
         return f"{self.address_line_1}, {state}, {country}"
-
-
-class PlatformRoles(models.Model):
-    id = models.BigAutoField(primary_key=True)
-    role_name = models.CharField(max_length=50)
-    role_code = models.CharField(
-        max_length=20,
-        choices=PlatRolesTypeChoice.choices,
-        unique=True,
-    )
-    role_description = models.TextField(blank=True, null=True)
-
-    class Meta:
-        db_table = "platform_roles"
-        verbose_name = "Platform Role"
-        verbose_name_plural = "Platform Roles"
-        ordering = ["role_name"]
-
-    def __str__(self):
-        return f"{self.role_name} ({self.role_code})"
 
 
 class OrgRoles(models.Model):
@@ -176,18 +154,10 @@ class UserManager(BaseUserManager):
             raise ValueError("Superuser must have is_superuser=True.")
         return self.create_user(email, password, **extra_fields)
 
-    # def get_by_natural_key(self, username):
-    #     """
-    #     function called by authenticate function during login process,
-    #     overwrited to optimize user object fetch query while login process.
-    #     """
-    #     return self.get(**{self.model.USERNAME_FIELD: username})
-
 
 class Users(AbstractUser):
 
     username = None
-    # last_login = None
     user_code = models.CharField(
         max_length=15,
         unique=True,
@@ -195,13 +165,6 @@ class Users(AbstractUser):
         help_text="Auto-generated e.g. USR1A2B3C4D",
     )
     email = models.EmailField(unique=True)
-    platform_role = models.ForeignKey(
-        PlatformRoles,
-        on_delete=models.RESTRICT,
-        related_name="users",
-        blank=True,
-        null=True,
-    )
     organization = models.ForeignKey(
         "Organizations",
         on_delete=models.DO_NOTHING,
@@ -359,7 +322,55 @@ class OrgUsers(BaseModel):
                 self.org_user_code = "EMP" + generateRandomCode(6).upper()
         super().save(*args, **kwargs)
 
+class FeatureModule(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    module_name = models.CharField(max_length=100,blank=False,null=False)
+    module_code = models.CharField(max_length=25, unique=True)
+    module_description = models.TextField(blank=True, null=True)
+    display_order = models.PositiveIntegerField(default=0)
 
+    class Meta:
+        managed = True
+        db_table = "feature_modules"
+        verbose_name = "Feature Module"
+        verbose_name_plural = "Feature Modules"
+        ordering = ['display_order', 'module_name']
+
+    def __str__(self):
+        return self.module_name
+    
+class UserRolePermission(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    org_role = models.ForeignKey(
+        OrgRoles, on_delete=models.PROTECT, related_name='permissions'
+    )
+    feature_module = models.ForeignKey(
+        FeatureModule,
+        on_delete=models.PROTECT,
+        related_name='role_permissions'
+    )
+    
+    can_view = models.BooleanField(default=False)
+    can_create = models.BooleanField(default=False)
+    can_edit = models.BooleanField(default=False)
+    can_delete = models.BooleanField(default=False)
+
+    class Meta:
+        managed = True
+        db_table = "user_role_permissions"
+        verbose_name = "User Role Permission"
+        verbose_name_plural = "User Role Permissions"
+        constraints = [
+        models.UniqueConstraint(
+            fields=["org_role", "feature_module"],
+            name="uniq_permission_role_module",
+        )
+        ]
+        ordering = ['org_role', 'feature_module']
+
+    def __str__(self):
+        return f"{self.org_role} - {self.feature_module.module_name}"
+    
 # class Invitation(GenericModel):
 #     id = models.BigAutoField(primary_key=True)
 #     organization = models.ForeignKey(

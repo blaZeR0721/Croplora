@@ -1,6 +1,5 @@
 import logging
 
-import phonenumbers
 from croploraApp.models import Address, Organizations, OrgRoles, OrgUsers
 from croploraApp.serializers.common_serializers import (
     AddressCreateUpdateSerializer, AddressRetrieveSerializer)
@@ -151,8 +150,7 @@ class OrgCreateUpdateSerializer(serializers.ModelSerializer):
                 )
 
                 user.organization = organization
-                user.org_role = owner_role
-                user.save(update_fields=("organization", "org_role"))
+                user.save(update_fields=("organization"))
 
             except Exception:
                 transaction.set_rollback(True)

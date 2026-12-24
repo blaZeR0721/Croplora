@@ -7,8 +7,8 @@ from django.core.validators import validate_email
 from django.utils import timezone
 from rest_framework import serializers
 
-from croploraApp.models import PlatformRoles, Users
-from croploraApp.utils.choicefields import PlatRolesTypeChoice
+from croploraApp.models import OrgRoles, Users
+from croploraApp.utils.choicefields import OrgRolesTypeChoice
 from croploraApp.utils.helpers import validate_password_strength
 from croploraApp.utils.redis_client import redis_client
 from croploraApp.utils.verification import (
@@ -89,10 +89,10 @@ class RegisterSerializer(serializers.ModelSerializer):
         last_name = validated_data.pop("last_name")
 
         try:
-            plat_role = PlatformRoles.objects.get(
-                role_code=PlatRolesTypeChoice.NORMAL_USER
+            org_role = OrgRoles.objects.get(
+                role_code=OrgRolesTypeChoice.OWNER
             )
-        except PlatformRoles.DoesNotExist:
+        except OrgRoles.DoesNotExist:
             raise ValidationError("Issue in getting roles")
         try:
             user = Users.objects.create_user(
@@ -100,7 +100,7 @@ class RegisterSerializer(serializers.ModelSerializer):
                 password=password,
                 first_name=first_name,
                 last_name=last_name,
-                platform_role=plat_role,
+                org_role=org_role,
             )
 
         except Exception as e:

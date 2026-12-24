@@ -138,13 +138,9 @@ class OwnerDetailsSerializer(serializers.ModelSerializer):
         return True
 
     def _save_owner(self, owner, validated_data, address_data):
-        update_fields = [
-            field
-            for field in ("phone_number", "date_of_birth", "profile_image")
-            if field in validated_data
-        ]
-        for field in update_fields:
-            setattr(owner, field, validated_data[field])
+        for field, value in validated_data.items():
+            setattr(owner, field, value)
+        update_fields = list(validated_data)
 
         if address_data is not None and self._save_address(owner, address_data):
             update_fields.append("address")
